@@ -225,6 +225,15 @@ def update(con, table: str, row_id: int, fields: dict):
 app = FastAPI(title="Wardrobe")
 
 
+@app.middleware("http")
+async def cache_headers(request, call_next):
+    """Images never change under one name. Everything else is checked on each load, so updates show at once."""
+    res = await call_next(request)
+    image = request.url.path.startswith("/media/") and res.status_code == 200
+    res.headers["Cache-Control"] = "private, max-age=31536000, immutable" if image else "no-cache"
+    return res
+
+
 @app.get("/api/health")
 def health():
     with db() as con:

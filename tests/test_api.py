@@ -101,3 +101,10 @@ def test_old_database_is_migrated(tmp_path):
     con = sqlite3.connect(tmp_path / "wardrobe.db")
     assert con.execute("SELECT original, retired FROM items").fetchall() == [("x", 0)]
     con.close()
+
+
+def test_cache_headers():
+    item = c.post("/api/items", files={"file": ("a.png", picture())}).json()
+    assert "immutable" in c.get(item["original"]).headers["cache-control"]
+    assert c.get("/").headers["cache-control"] == "no-cache"
+    assert c.get("/media/missing.jpg").headers["cache-control"] == "no-cache"
