@@ -1,0 +1,9 @@
+services:
+  wardrobe:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8490:8490"
+    volumes:
+      # wardrobe.db and media/. This folder is the whole wardrobe: back it up.
+      - ./data:/data
