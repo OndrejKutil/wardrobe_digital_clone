@@ -7,7 +7,8 @@ description: Suggest outfits from the user's own wardrobe and send them to the a
    do not repeat an existing combination.
 2. Use what the user said (occasion, weather, a garment to build around). If they said nothing, make 5 for the
    current season across different occasions. Do not ask first.
-3. Compose from item ids that exist. Each outfit needs tops + bottoms or a onepiece, and shoes if there are any.
+3. Compose from item ids that exist. Items with the same `set_name` (a suit) are worn together, with a shirt; add a tie,
+   pocket square and belt when the occasion is formal. Each outfit needs tops + bottoms or a onepiece, and shoes if there are any.
    Keep formality within about one step, one or two accent colours, at most one busy pattern. For winter add a layer
    or outerwear. If the names leave doubt about a pairing, look at the pictures (`product` or `original` paths in `/api/items`).
 4. Send them. They appear under Suggestions, where the user keeps or drops each one:

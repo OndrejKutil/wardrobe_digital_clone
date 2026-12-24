@@ -104,6 +104,8 @@ section > h2 small { margin-left: 6px; font-weight: 400; color: var(--muted); }
 .col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2.500%; }
 .col.main { flex-grow: 1.35; }
 .col.main:only-child { max-width: 74%; }
+.small-things { flex: 2 1 0; min-height: 0; display: flex; gap: 6%; }
+.small-things .piece { flex: 1 1 0 !important; min-width: 0; }
 .piece { min-height: 0; flex-basis: 0; padding: 0; border: 0; background: none; }
 .piece img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
 .piece.raw img { object-fit: cover; border-radius: 8px; mix-blend-mode: normal; }

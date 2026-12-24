@@ -83,6 +83,7 @@ def test_retire_favorite_and_source():
     assert c.patch(f"/api/items/{i}", json={"retired": True}).json()["retired"] is True
     assert c.patch(f"/api/items/{i}", json={"status": "source"}).json()["retired"] is True
     assert i not in [x["id"] for x in c.get("/api/items?status=pending").json()]
+    assert c.patch(f"/api/items/{i}", json={"set_name": "Navy suit"}).json()["set_name"] == "Navy suit"
     o = c.post("/api/outfits", json={"name": "x", "item_ids": [i]}).json()
     assert o["favorite"] is False
     assert c.patch(f"/api/outfits/{o['id']}", json={"favorite": True}).json()["favorite"] is True
@@ -99,7 +100,7 @@ def test_old_database_is_migrated(tmp_path):
         subprocess.run([sys.executable, "-c", "import app.main"], check=True,
                        env={**os.environ, "WARDROBE_DATA": str(tmp_path)})
     con = sqlite3.connect(tmp_path / "wardrobe.db")
-    assert con.execute("SELECT original, retired FROM items").fetchall() == [("x", 0)]
+    assert con.execute("SELECT original, retired, set_name FROM items").fetchall() == [("x", 0, "")]
     con.close()
 
 

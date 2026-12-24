@@ -1,4 +1,4 @@
-const CATEGORIES = { tops: 'Tops', layers: 'Layers', outerwear: 'Outerwear', bottoms: 'Bottoms', onepiece: 'One-piece',
+const CATEGORIES = { tops: 'Tops', layers: 'Layers', outerwear: 'Coats and jackets', bottoms: 'Bottoms', onepiece: 'One-piece',
   shoes: 'Shoes', bags: 'Bags', accessories: 'Accessories' };
 const COLORS = { black: '#1b1b1d', white: '#fff', grey: '#9a9da1', navy: '#1f2c4d', blue: '#2f63b8', 'light blue': '#a9cbe8',
   green: '#2f7d4f', olive: '#6b6b3a', beige: '#d9c7a5', brown: '#6d4730', red: '#c5322d', burgundy: '#6b1f30', pink: '#eaa6b8',
@@ -6,7 +6,7 @@ const COLORS = { black: '#1b1b1d', white: '#fff', grey: '#9a9da1', navy: '#1f2c4
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 const FORMALITY = ['', 'Lounge or sport', 'Casual', 'Smart casual', 'Business', 'Formal'];
 // Where a garment sits on the outfit board, and how much height it gets.
-const WEIGHT = { tops: 4, layers: 4, outerwear: 5, bottoms: 5, onepiece: 8, shoes: 2.2, bags: 2.5, accessories: 1.6 };
+const WEIGHT = { tops: 4, layers: 4, outerwear: 5, bottoms: 5, onepiece: 8, shoes: 2.2, bags: 2.5, accessories: 2 };
 const ICONS = {
   heart: '<path d="M12 20s-7.500-4.600-7.500-10.200A4.300 4.300 0 0 1 12 7.200a4.300 4.300 0 0 1 7.500 2.600C19.500 15.400 12 20 12 20Z"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
@@ -132,13 +132,18 @@ function board(itemIds, onPiece) {
   let main = [...of('tops'), ...(topped ? [] : of('layers')), ...of('onepiece', 'bottoms')];
   let side = [...of('outerwear'), ...(topped ? of('layers') : []), ...of('bags', 'shoes', 'accessories')];
   if (!main.length) [main, side] = [side, []];
-  const column = (cls, list) => list.length > 0 && h('div.col' + cls, {}, list.map(i => {
+  const piece = i => {
     const img = h('img', { src: picture(i), alt: '', loading: 'lazy' });
     const cls2 = '.piece' + (i.product ? '' : '.raw');
     const el = onPiece ? h('button' + cls2, { type: 'button', title: `Remove ${title(i)}`, 'aria-label': `Remove ${title(i)}`, onclick: () => onPiece(i) }, img) : h('div' + cls2, {}, img);
     el.style.flexGrow = WEIGHT[i.category] ?? 2;
     return el;
-  }));
+  };
+  // Small things (tie, pocket square, belt) share one row, so they do not squeeze the clothes.
+  const column = (cls, list) => {
+    const small = list.filter(i => i.category === 'accessories'), rest = list.filter(i => i.category !== 'accessories').map(piece);
+    return list.length > 0 && h('div.col' + cls, {}, rest, small.length > 1 ? h('div.small-things', {}, small.map(piece)) : small.map(piece));
+  };
   return h('div.board', {}, column('.main', main), column('', side));
 }
 
@@ -228,11 +233,16 @@ function outfitsPage() {
 }
 
 const pickOne = list => list[Math.floor(Math.random() * list.length)];
-/** A random but wearable combination. */
+const wholeSet = i => i.set_name ? wearable().filter(x => x.set_name === i.set_name) : [i];
+/** A random but wearable combination: everything stays close in dress code, and a suit comes as a whole. */
 function shuffled() {
-  const of = c => wearable().filter(i => i.category === c);
+  const bottom = pickOne(wearable().filter(i => i.category === 'bottoms')) ?? pickOne(wearable());
+  const suit = wholeSet(bottom);
+  const level = bottom.formality ?? 3;
+  const of = c => wearable().filter(i => i.category === c && !i.set_name && Math.abs((i.formality ?? level) - level) <= 1);
   const maybe = (c, chance) => Math.random() < chance ? [pickOne(of(c))] : [];
-  return [pickOne(of('tops')), pickOne(of('bottoms')), pickOne(of('shoes')), ...maybe('layers', .5), ...maybe('outerwear', .3)].filter(Boolean).map(i => i.id);
+  const rest = suit.length > 1 ? [] : [...maybe('layers', .5), ...maybe('outerwear', .25)];
+  return [...new Set([...suit, bottom.category === 'tops' ? null : pickOne(of('tops')), pickOne(of('shoes')), ...rest].filter(Boolean))].map(i => i.id);
 }
 
 function buildPage(id) {
@@ -307,16 +317,20 @@ function openItem(id) {
   const drawPic = () => pic.replaceChildren(h('div.shot' + (original ? '.raw' : ''), {}, h('img', { src: original ? i.original : i.product, alt: title(i) })));
   drawPic();
   const used = state.outfits.filter(o => o.saved && o.item_ids.includes(id));
+  const set = i.set_name ? state.items.filter(x => x.set_name === i.set_name) : [];
   const facts = [['Category', CATEGORIES[i.category]], ['Colour', i.colors.length > 0 && i.colors.map(c => { const d = h('span.dot'); d.style.background = COLORS[c]; return h('span', { style: 'margin-right:12px' }, d, capital(c)); })],
     ['Brand', i.brand], ['Seasons', i.seasons.map(capital).join(', ')], ['Dress code', FORMALITY[i.formality ?? 0]], ['Material', capital(i.material)], ['Pattern', capital(i.pattern)], ['Notes', i.notes]].filter(([, v]) => v);
   const redo = h('input', { value: i.redo_note, placeholder: 'What is wrong? e.g. colour too dark', 'aria-label': 'What is wrong with the product photo' });
   const retire = async () => { sheet.close(); await patch({ retired: !i.retired }, i.retired ? 'Back in your wardrobe' : 'Retired', () => api('PATCH', `/items/${id}`, { retired: i.retired }).then(refresh)); };
 
-  showSheet(title(i), [!i.retired && i.product && h('button.btn.primary', { type: 'button', onclick: () => { state.draft = [id]; sheet.close(); location.hash === '#/build' ? render() : location.hash = '#/build'; } }, 'Build outfit'),
+  showSheet(title(i), [!i.retired && i.product && h('button.btn.primary', { type: 'button', onclick: () => { state.draft = wholeSet(i).map(x => x.id); sheet.close(); location.hash === '#/build' ? render() : location.hash = '#/build'; } }, 'Build outfit'),
       h('button.btn', { type: 'button', onclick: () => editItem(id) }, 'Edit')].filter(Boolean),
     pic,
     h('div', {}, h('h1', {}, title(i)), i.retired && h('p.muted', {}, 'Retired: hidden from the wardrobe and from suggestions.')),
     facts.length > 0 && h('dl.facts', {}, facts.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
+    set.length > 1 && h('div', {}, h('h2', { style: 'margin-bottom:6px' }, `Set: ${i.set_name}`),
+      h('div.pieces', {}, set.filter(x => x.id !== id).map(x => h('button', { type: 'button', onclick: () => openItem(x.id) }, shot(x),
+        h('span', {}, h('h3', {}, title(x)), h('span.muted.small', {}, x.retired ? 'Retired' : capital(x.type))))))),
     used.length > 0 && h('div', {}, h('h2', { style: 'margin-bottom:10px' }, `In ${plural(used.length, 'outfit')}`),
       h('div.strip', {}, used.map(o => h('button.open', { type: 'button', onclick: () => openOutfit(o.id) }, board(o.item_ids), o.name)))),
     i.product && h('details', {}, h('summary', {}, 'Product photo'), h('div.form', {},
@@ -332,7 +346,7 @@ function editItem(id) {
   const i = byId(id);
   const field = (key, props = {}) => h('input', { value: i[key], ...props });
   const select = (options, value) => h('select', {}, options.map(([v, l]) => h('option', { value: v, selected: v === String(value ?? '') }, l)));
-  const f = { name: field('name'), type: field('type', { placeholder: 'Shirt, jeans' }), brand: field('brand'), material: field('material'), pattern: field('pattern'),
+  const f = { name: field('name'), type: field('type', { placeholder: 'Shirt, jeans' }), brand: field('brand'), material: field('material'), pattern: field('pattern'), set_name: field('set_name', { placeholder: 'Navy suit' }),
     notes: h('textarea', { rows: 2, value: i.notes }) };
   const category = select([['', 'Not set'], ...Object.entries(CATEGORIES)], i.category);
   const formality = select(FORMALITY.map((l, n) => [n ? String(n) : '', l || 'Not set']), i.formality);
@@ -350,6 +364,7 @@ function editItem(id) {
     colors.el, seasons.el,
     h('div.two', {}, h('label', {}, 'Brand', f.brand), h('label', {}, 'Dress code', formality)),
     h('div.two', {}, h('label', {}, 'Material', f.material), h('label', {}, 'Pattern', f.pattern)),
+    h('label', {}, 'Part of a set', f.set_name),
     h('label', {}, 'Notes', f.notes),
     h('div.row', {}, h('button.btn.primary', {}, 'Save details'), h('button.btn', { type: 'button', onclick: () => openItem(id) }, 'Cancel'))));
 }

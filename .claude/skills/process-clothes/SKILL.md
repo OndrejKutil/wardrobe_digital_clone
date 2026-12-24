@@ -24,7 +24,9 @@ description: Turn newly uploaded clothing photos into e-shop style product photo
    JSON
    ```
 
-   - category: tops, layers (sweater, hoodie, cardigan, vest), outerwear, bottoms, onepiece, shoes, bags, accessories
+   - category: tops, layers (sweater, hoodie, cardigan, vest), outerwear (coats and suit jackets), bottoms, onepiece, shoes, bags, accessories (tie, pocket square, belt)
+   - A suit is separate items (jacket, trousers) with the same `set_name`, e.g. "Navy suit". Ties and pocket squares are
+     not part of the set.
    - colors, main one first: black white grey navy blue "light blue" green olive beige brown red burgundy pink
      purple yellow orange multi
    - seasons: spring summer autumn winter. formality: 1 lounge/sport, 2 casual, 3 smart casual, 4 business, 5 formal

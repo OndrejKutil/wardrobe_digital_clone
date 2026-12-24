@@ -80,9 +80,11 @@ def db():
 
 with db() as _con:
     _con.executescript(SCHEMA)
-    for _table, _column in (("items", "retired"), ("outfits", "favorite")):
+    for _table, _column, _type in (("items", "retired", "INTEGER NOT NULL DEFAULT 0"),
+                                   ("outfits", "favorite", "INTEGER NOT NULL DEFAULT 0"),
+                                   ("items", "set_name", "TEXT NOT NULL DEFAULT ''")):
         if _column not in [c["name"] for c in _con.execute(f"PRAGMA table_info({_table})")]:
-            _con.execute(f"ALTER TABLE {_table} ADD COLUMN {_column} INTEGER NOT NULL DEFAULT 0")
+            _con.execute(f"ALTER TABLE {_table} ADD COLUMN {_column} {_type}")
 
 
 # ---------- images ----------
@@ -149,6 +151,7 @@ class ItemPatch(Strict):
     notes: str = ""
     status: Status = "pending"
     retired: bool = False
+    set_name: str = ""  # pieces that belong together, such as a suit, share this
     redo_note: str = ""
 
 
