@@ -10,6 +10,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 * { box-sizing: border-box; }
+/* Keep the scrollbar space reserved, so short pages do not shift sideways. */
+html, dialog { scrollbar-gutter: stable; }
 body { margin: 0; }
 [hidden] { display: none !important; }
 h1, h2, h3, p { margin: 0; }
